@@ -21,7 +21,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var spotifyClientID: String
     @Published private(set) var keepScreenAwake: Bool
 
-    let spotifyApproved = Configuration.approvedSpotifyIntegration
+    @Published private(set) var spotifyApproved = Configuration.approvedSpotifyIntegration
+    let spotifyIntegrationAvailable = Configuration.spotifyIntegrationAvailable
     let lrclibConfigured = Configuration.lrclibConfigured
     private let auth: SpotifyAuth
     private let spotify: SpotifyAPI
@@ -124,6 +125,30 @@ final class AppModel: ObservableObject {
         offset = min(10, max(-10, (value * 4).rounded() / 4))
         UserDefaults.standard.set(offset, forKey: "syncOffset")
         render()
+    }
+
+    func enableSpotifyIntegration() {
+        guard !busy, spotifyIntegrationAvailable else { return }
+        Configuration.setSpotifyAuthorizedUse(true)
+        spotifyApproved = Configuration.approvedSpotifyIntegration
+        connected = spotifyApproved && auth.connected(clientID: spotifyClientID)
+        message = "Enter your Spotify Client ID, then sign in."
+    }
+
+    func disableSpotifyIntegration() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        // Revoke the local authorization before stopping requests and deleting data.
+        Configuration.setSpotifyAuthorizedUse(false)
+        spotifyApproved = false
+        connected = false
+        await resetSession()
+        var failures: [String] = []
+        do { try auth.disconnect() } catch { failures.append(error.localizedDescription) }
+        do { try repository.clear() } catch { failures.append(error.localizedDescription) }
+        message = failures.isEmpty ? "Spotify integration disabled. Tokens and cached lyrics removed."
+            : "Integration disabled. Cleanup issue: " + failures.joined(separator: "; ")
     }
 
     func connect(clientID: String) async {

@@ -1,4 +1,4 @@
-# NotchLyrics 1.1
+# NotchLyrics 1.2
 
 Native iPhone application, iOS deployment target 26.0, no third-party SDKs or packages.
 
@@ -26,7 +26,7 @@ The lyrics cache lives in Caches with hashed track identities, device file prote
 A Live Activity receives only track metadata and the current/next line, not the full LRC or credentials. ActivityKit updates are deduplicated, have a 15-second stale date, and receive a freshness heartbeat every 10 seconds while the foreground is active. The system may defer or throttle updates. Upon background transition, local tasks stop; a best-effort status update and stale date prevent stale lyrics being represented as live. No background audio, CarPlay app, CarPlay entitlement, private API or push server is included.
 
 ## Integration gate and privacy
-The Spotify + LRCLIB code is disabled by default because Spotify Developer Policy restricts an integration with third-party song lyrics. Only an authorized build with the required third-party content rights may enable it. An OAuth client ID is public configuration; the app never requests a client secret. Tokens are stored in Keychain with AfterFirstUnlockThisDeviceOnly, never in the widget or cache. Authorized track metadata is transmitted to LRCLIB; no access or refresh tokens leave the Apple device except to the official Spotify token/API endpoints. Disconnect ends local activity and deletes tokens and cached lyrics. There is no analytics or custom server.
+Spotify + LRCLIB is available in the build, but requests require the user to confirm authorized use in Settings. Spotify Developer Policy restricts integrations with third-party lyrics; the local confirmation is not a grant of approval. Disable integration clears tokens and cached lyrics. An OAuth client ID is public configuration; the app never requests a client secret. Tokens are stored in Keychain with AfterFirstUnlockThisDeviceOnly, never in the widget or cache. Authorized track metadata is transmitted to LRCLIB; no access or refresh tokens leave the Apple device except to the official Spotify token/API endpoints. Disconnect ends local activity and deletes tokens and cached lyrics. There is no analytics or custom server.
 
 ## Cloud build
 The GitHub Actions workflow builds the physical-device app and WidgetKit extension without code signing, then packages both into an unsigned IPA for personal-device signing. See README_WINDOWS_AR.md. The app defaults to preventing auto-lock during a foreground session, without claiming continuous background execution.

@@ -7,9 +7,20 @@ enum Configuration {
     static let pollInterval: TimeInterval = 4
     static let pausedPollInterval: TimeInterval = 7
 
-    // Keep disabled unless Spotify and relevant rights holders permit this integration.
+    // The build makes the integration available; the user must separately confirm
+    // that Spotify and the relevant rights holders permit their intended use.
+    private static let authorizedUseKey = "spotifyLyricsAuthorizedUse.v1"
+
+    static var spotifyIntegrationAvailable: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "NotchSpotifyIntegrationAvailable") as? Bool ?? false
+    }
+
     static var approvedSpotifyIntegration: Bool {
-        Bundle.main.object(forInfoDictionaryKey: "NotchSpotifyIntegrationApproved") as? Bool ?? false
+        spotifyIntegrationAvailable && UserDefaults.standard.bool(forKey: authorizedUseKey)
+    }
+
+    static func setSpotifyAuthorizedUse(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled && spotifyIntegrationAvailable, forKey: authorizedUseKey)
     }
 
     static var lrclibContact: String {

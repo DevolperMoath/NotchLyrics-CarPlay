@@ -268,7 +268,7 @@ struct ContentView: View {
             .buttonStyle(.glassProminent)
             .disabled(model.busy || (model.connected && !model.lrclibConfigured))
             if !model.spotifyApproved {
-                Text("Spotify + third-party lyrics requires permission. Demo and local LRC work without an account.")
+                Text("Open Spotify connection to set up an authorized integration. Demo and local LRC need no account.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -347,12 +347,22 @@ private struct SettingsView: View {
     @State private var clientID = ""
     @State private var confirmDisconnect = false
     @State private var confirmClear = false
+    @State private var confirmEnable = false
+    @State private var confirmDisable = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Spotify connection") {
                     if model.spotifyApproved {
+                        Label("Spotify connection available", systemImage: "checkmark.shield")
+                            .foregroundStyle(.green)
+                            .font(.subheadline.weight(.medium))
+                        Link("Open Spotify Developer Dashboard",
+                             destination: URL(string: "https://developer.spotify.com/dashboard")!)
+                        Text("Create a Web API app, register the callback below, and paste its Client ID. Never enter a Client Secret.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                         TextField("32-character Client ID", text: $clientID)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -374,18 +384,30 @@ private struct SettingsView: View {
                             Button("Disconnect & delete cache", role: .destructive) { confirmDisconnect = true }
                                 .disabled(model.busy)
                         }
+                        Button("Disable Spotify integration", role: .destructive) { confirmDisable = true }
+                            .disabled(model.busy)
                     } else {
-                        Label("Integration not enabled in this build", systemImage: "lock.shield")
+                        Label(model.spotifyIntegrationAvailable ? "Set up Spotify" : "Integration unavailable in this build",
+                              systemImage: "lock.shield")
                             .font(.subheadline.weight(.medium))
-                        Text("Spotify’s developer policy restricts combining Spotify content with third-party song lyrics. Enable this integration only after receiving appropriate permission and lyrics rights. Use the demo or your own LRC in the meantime.")
+                        Text("Spotify’s developer policy restricts combining Spotify content with third-party lyrics. Only enable this integration with the required Spotify approval and rights to display and cache lyrics. A Client ID alone is not permission.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Link("Read Spotify Developer Policy",
                              destination: URL(string: "https://developer.spotify.com/policy")!)
+                        if model.spotifyIntegrationAvailable {
+                            Button("Enable authorized Spotify integration") { confirmEnable = true }
+                                .disabled(model.busy)
+                        }
                     }
                     Text("OAuth callback: " + Configuration.redirectURI)
                         .font(.caption2.monospaced())
                         .textSelection(.enabled)
+                    Button {
+                        UIPasteboard.general.string = Configuration.redirectURI
+                    } label: {
+                        Label("Copy callback URL", systemImage: "doc.on.doc")
+                    }
                     if !model.message.isEmpty {
                         Text(model.message).font(.footnote).foregroundStyle(.secondary)
                     }
@@ -417,6 +439,15 @@ private struct SettingsView: View {
             }
             .onAppear {
                 clientID = model.spotifyClientID
+            }
+            .alert("Authorized use only", isPresented: $confirmEnable) {
+                Button("I have the required permission") { model.enableSpotifyIntegration() }
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("Confirm only if you have the necessary Spotify approval and rights to display and cache third-party lyrics. This app cannot grant that permission. Authorized track metadata will be sent to LRCLIB.")
+            }
+            .confirmationDialog("Disable Spotify and delete local tokens and lyrics?", isPresented: $confirmDisable, titleVisibility: .visible) {
+                Button("Disable integration", role: .destructive) { Task { await model.disableSpotifyIntegration() } }
             }
             .confirmationDialog("Disconnect Spotify and clear local data?", isPresented: $confirmDisconnect, titleVisibility: .visible) {
                 Button("Disconnect", role: .destructive) { Task { await model.disconnect() } }

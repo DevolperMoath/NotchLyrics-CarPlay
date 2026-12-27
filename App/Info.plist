@@ -24,10 +24,8 @@
 	<true/>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
-	<key>NotchSpotifyIntegrationApproved</key>
-	<false/>
 	<key>LRCLIBContact</key>
-	<string>REPLACE_ME_WITH_PROJECT_URL_OR_EMAIL</string>
+	<string>https://github.com/DevolperMoath/NotchLyrics-CarPlay</string>
 	<key>LRCLIBAppID</key>
 	<string></string>
 	<key>CFBundleURLTypes</key>
@@ -76,5 +74,7 @@
 			</dict>
 		</dict>
 	</array>
+	<key>NotchSpotifyIntegrationAvailable</key>
+	<true/>
 </dict>
 </plist>

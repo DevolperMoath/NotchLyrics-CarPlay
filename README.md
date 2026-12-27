@@ -1,4 +1,4 @@
-# NotchLyrics 1.1
+# NotchLyrics 1.2
 
 Personal iOS 26+ SwiftUI Live Activity project.
 
