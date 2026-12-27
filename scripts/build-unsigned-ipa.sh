@@ -55,8 +55,8 @@ APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plis
 EXT_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$EXT/Info.plist")"
 [[ "$EXT_ID" == "$APP_ID".* ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$APP/Info.plist")" == true ]]
-xcrun lipo -verify_arch arm64 "$APP/NotchLyrics"
-xcrun lipo -verify_arch arm64 "$EXT/NotchLyricsWidget"
+xcrun lipo "$APP/NotchLyrics" -verify_arch arm64
+xcrun lipo "$EXT/NotchLyricsWidget" -verify_arch arm64
 
 # Preserve the app/extension hierarchy and resources. The installer will sign both.
 ditto "$APP" "$STAGE/Payload/NotchLyrics.app"
