@@ -1,89 +1,77 @@
 import Foundation
+import SpotifyiOS
 
+// Experimental official SDK transport. Playback metadata never uses Web API.
 @MainActor
-final class SpotifyAPI {
-    private let network = HTTP.session()
+final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
     private let auth: SpotifyAuth
-    private let retryGate = RetryGate(key: "spotify-api")
-    private var blockedUntil: Date { retryGate.until }
+    private var remote: SPTAppRemote?
+    private var currentClient = ""
+    private var currentToken = ""
+    private var connecting = false
+    private var lastAttempt = Date.distantPast
+    private var connectionError = ""
 
-    init(auth: SpotifyAuth) { self.auth = auth }
+    init(auth: SpotifyAuth) { self.auth = auth; super.init() }
 
-    private struct Response: Decodable {
-        struct Item: Decodable {
-            struct Artist: Decodable { let name: String }
-            struct Album: Decodable { let name: String }
-            let id: String?
-            let type: String?
-            let name: String?
-            let artists: [Artist]?
-            let album: Album?
-            let durationMs: Double?
-            let externalUrls: [String: String]?
-            let isLocal: Bool?
-        }
-        let item: Item?
-        let progressMs: Double?
-        let isPlaying: Bool?
-        let currentlyPlayingType: String?
+    func suspend() {
+        remote?.delegate = nil
+        remote?.disconnect()
+        remote = nil
+        currentToken = ""
+        connecting = false
+        lastAttempt = .distantPast
+    }
+
+    func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
+        guard remote === appRemote else { return }
+        connecting = false
+        connectionError = ""
+    }
+    func appRemote(_ appRemote: SPTAppRemote, didDisconnectWithError error: Error?) {
+        guard remote === appRemote else { return }
+        connecting = false
+        connectionError = error?.localizedDescription ?? "Spotify disconnected."
+    }
+    func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
+        guard remote === appRemote else { return }
+        connecting = false
+        connectionError = error?.localizedDescription ?? "Spotify refused the connection."
     }
 
     func playback(clientID: String) async throws -> PlaybackSnapshot? {
-        guard Configuration.approvedSpotifyIntegration else {
-            throw ServiceError.notConfigured("Spotify integration requires permission.")
+        let token = try await auth.accessToken(clientID: clientID)
+        if remote == nil || currentClient != clientID || currentToken != token {
+            suspend()
+            let config = SPTConfiguration(clientID: clientID, redirectURL: URL(string: Configuration.redirectURI)!)
+            let instance = SPTAppRemote(configuration: config, logLevel: .none)
+            instance.delegate = self
+            instance.connectionParameters.accessToken = token
+            remote = instance
+            currentClient = clientID
+            currentToken = token
         }
-        guard Date() >= blockedUntil else {
-            throw ServiceError.rateLimited(service: "Spotify", until: blockedUntil, quota: false)
+        guard let remote else { throw ServiceError.unavailable("App Remote unavailable.") }
+        if !remote.isConnected {
+            if Date().timeIntervalSince(lastAttempt) >= 8 {
+                connecting = true
+                lastAttempt = .now
+                remote.connect()
+            }
+            throw ServiceError.unavailable(connectionError.isEmpty ? "Connecting to Spotify. Start music in Spotify, then return here." : "App Remote: " + connectionError)
         }
-        var token = try await auth.accessToken(clientID: clientID)
-        for attempt in 0...1 {
-            try Task.checkCancellation()
-            var request = URLRequest(url: URL(string: "https://api.spotify.com/v1/me/player")!)
-            request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-            request.setValue("application/json", forHTTPHeaderField: "Accept")
-            let started = Date()
-            let (data, rawResponse) = try await network.data(for: request)
-            let received = Date()
-            try Task.checkCancellation()
-            let response = try HTTP.response(rawResponse)
-            switch response.statusCode {
-            case 204: return nil
-            case 401:
-                if attempt == 0 {
-                    token = try await auth.accessToken(clientID: clientID, forceRefresh: true)
-                    continue
-                }
-                try auth.disconnect()
-                throw ServiceError.authorization("Spotify authorization expired. Reconnect.")
-            case 403: throw ServiceError.forbidden
-            case 429:
-                retryGate.block(until: HTTP.retryDate(response))
-                let quota = String(data: data, encoding: .utf8)?.localizedCaseInsensitiveContains("quota") ?? false
-                throw ServiceError.rateLimited(service: "Spotify", until: blockedUntil, quota: quota)
-            case 200:
-                let decoder = JSONDecoder()
-                decoder.keyDecodingStrategy = .convertFromSnakeCase
-                let result = try decoder.decode(Response.self, from: data)
-                guard result.currentlyPlayingType == nil || result.currentlyPlayingType == "track",
-                      let item = result.item, item.type == "track", item.isLocal != true,
-                      let id = item.id, let name = item.name,
-                      let artists = item.artists?.map(\.name), !artists.isEmpty,
-                      let album = item.album?.name, let durationMS = item.durationMs,
-                      durationMS > 0, durationMS.isFinite,
-                      let progressMS = result.progressMs, progressMS.isFinite,
-                      let playing = result.isPlaying else { return nil }
-                let suppliedURL = item.externalUrls?["spotify"].flatMap { URL(string: $0) }
-                let safeURL = suppliedURL?.scheme == "https" && suppliedURL?.host == "open.spotify.com" ? suppliedURL : nil
-                let track = Track(id: id, title: name, artists: artists, album: album,
-                                  duration: durationMS / 1000, spotifyURL: safeURL)
-                // Spotify's timestamp is a playback-state-change timestamp, not a position anchor.
-                // Estimate the network transit time; never add multiple seconds of stale API timestamp.
-                let transit = min(1, max(0, received.timeIntervalSince(started) / 2))
-                return PlaybackSnapshot(track: track, progress: progressMS / 1000, playing: playing,
-                                        observedAt: received.addingTimeInterval(-transit))
-            default: throw ServiceError.http(service: "Spotify", status: response.statusCode)
+        guard let api = remote.playerAPI else { return nil }
+        return try await withCheckedThrowingContinuation { continuation in
+            api.getPlayerState { value, error in
+                if let error { continuation.resume(throwing: error); return }
+                guard let state = value as? SPTAppRemotePlayerState else { continuation.resume(returning: nil); return }
+                let t = state.track
+                guard !t.isAdvertisement, !t.isEpisode, t.duration > 0 else { continuation.resume(returning: nil); return }
+                let track = Track(id: t.uri, title: t.name, artists: [t.artist.name], album: t.album.name,
+                                  duration: Double(t.duration) / 1000, spotifyURL: nil)
+                continuation.resume(returning: PlaybackSnapshot(track: track, progress: Double(state.playbackPosition) / 1000,
+                                                                 playing: !state.isPaused, observedAt: .now))
             }
         }
-        throw ServiceError.authorization("Reconnect Spotify.")
     }
 }

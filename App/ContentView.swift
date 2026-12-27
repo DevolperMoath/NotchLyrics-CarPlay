@@ -360,7 +360,7 @@ private struct SettingsView: View {
                             .font(.subheadline.weight(.medium))
                         Link("Open Spotify Developer Dashboard",
                              destination: URL(string: "https://developer.spotify.com/dashboard")!)
-                        Text("Create a Web API app, register the callback below, and paste its Client ID. Never enter a Client Secret.")
+                        Text("Experimental App Remote SDK. Register the callback below and paste your Client ID. Free account support is not guaranteed. Never enter a Client Secret.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         TextField("32-character Client ID", text: $clientID)
@@ -368,11 +368,12 @@ private struct SettingsView: View {
                             .autocorrectionDisabled()
                             .font(.system(.body, design: .monospaced))
                             .disabled(model.busy)
+                            .onChange(of: clientID) { _, value in model.saveClientID(value) }
                         Button {
                             Task { await model.connect(clientID: clientID) }
                         } label: {
                             if model.busy { ProgressView() }
-                            else { Text(model.connected ? "Reconnect Spotify" : "Sign in with Spotify") }
+                            else { Text(model.connected ? "Reconnect App Remote" : "Sign in for App Remote") }
                         }
                         .disabled(model.busy || clientID.trimmingCharacters(in: .whitespacesAndNewlines).count != 32)
                         if !model.lrclibConfigured {
