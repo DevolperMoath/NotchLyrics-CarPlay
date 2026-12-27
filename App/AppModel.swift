@@ -132,7 +132,7 @@ final class AppModel: ObservableObject {
         guard !busy, spotifyIntegrationAvailable else { return }
         Configuration.setSpotifyAuthorizedUse(true)
         spotifyApproved = Configuration.approvedSpotifyIntegration
-        connected = spotifyApproved && auth.connected(clientID: spotifyClientID)
+        connected = spotifyApproved && UserDefaults.standard.bool(forKey: "remoteAuthorized.v1") && auth.connected(clientID: spotifyClientID)
         message = "Enter your Spotify Client ID, then sign in."
     }
 
@@ -142,6 +142,7 @@ final class AppModel: ObservableObject {
         defer { busy = false }
         // Revoke the local authorization before stopping requests and deleting data.
         Configuration.setSpotifyAuthorizedUse(false)
+        UserDefaults.standard.set(false, forKey: "remoteAuthorized.v1")
         spotifyApproved = false
         connected = false
         await resetSession()
@@ -152,15 +153,14 @@ final class AppModel: ObservableObject {
             : "Integration disabled. Cleanup issue: " + failures.joined(separator: "; ")
     }
 
+    var spotifyClientIDDraft: String {
+        UserDefaults.standard.string(forKey: "spotifyClientIDDraft") ?? spotifyClientID
+    }
+
     func saveClientID(_ value: String) {
         let cleaned = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard cleaned.count == 32, cleaned.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return }
-        if true {
-            connected = false
-            UserDefaults.standard.set(false, forKey: "remoteAuthorized.v1")
-        }
-        spotifyClientID = cleaned
-        UserDefaults.standard.set(cleaned, forKey: "spotifyClientID")
+        UserDefaults.standard.set(cleaned, forKey: "spotifyClientIDDraft")
     }
 
     func connect(clientID: String) async {
@@ -168,18 +168,22 @@ final class AppModel: ObservableObject {
         busy = true
         defer { busy = false }
         let cleaned = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cleaned.count == 32, cleaned.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else {
+            message = "Enter the 32-character Spotify Client ID."
+            return
+        }
         saveClientID(cleaned)
         UserDefaults.standard.set(false, forKey: "remoteAuthorized.v1")
+        connected = false
         do {
             await resetSession()
             if cleaned != spotifyClientID {
                 try auth.disconnect()
                 try repository.clear()
-                connected = false
             }
-            try await auth.login(clientID: cleaned)
             spotifyClientID = cleaned
             UserDefaults.standard.set(cleaned, forKey: "spotifyClientID")
+            try await auth.login(clientID: cleaned)
             UserDefaults.standard.set(true, forKey: "remoteAuthorized.v1")
             connected = true
             message = "Spotify authorized. Start sync when a track is playing."
@@ -194,6 +198,7 @@ final class AppModel: ObservableObject {
         busy = true
         defer { busy = false }
         await resetSession()
+        UserDefaults.standard.set(false, forKey: "remoteAuthorized.v1")
         do {
             try auth.disconnect()
             try repository.clear()
