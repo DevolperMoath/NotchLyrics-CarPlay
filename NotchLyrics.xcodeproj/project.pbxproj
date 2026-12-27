@@ -1,0 +1,714 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		EF736B222C0925098DE4EE75 /* build:App:Sources:App/AppModel.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 54628DF94BA9B9CD246EDB2A /* AppModel.swift */;
+		};
+		5848566088ADBC62221FA35C /* build:App:Sources:App/Configuration.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 8D0DF7483F037CFC9918C8F3 /* Configuration.swift */;
+		};
+		898A737DC4FBD34A2BDE7FAB /* build:App:Sources:App/ContentView.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = C125CD6FD6C744B3771F66D7 /* ContentView.swift */;
+		};
+		9422F17AD41DA7DABCEB7DAC /* build:App:Sources:App/Keychain.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = CA0BD1873AAF3E1C2DBD99AF /* Keychain.swift */;
+		};
+		88C4C65A1EA8EABCBF1C1CDF /* build:App:Sources:App/LiveActivityController.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = E27FBB5526F485AAD18139BB /* LiveActivityController.swift */;
+		};
+		F08FF58A952D86C88EEB852B /* build:App:Sources:App/LyricsRepository.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 4C65C70F803F3A9B1EFB0C2A /* LyricsRepository.swift */;
+		};
+		5AF7FA18AEADDD7078A5E677 /* build:App:Sources:App/Network.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = B3E035BF563E90769DC2A6A3 /* Network.swift */;
+		};
+		DE17946A062F964417521C45 /* build:App:Sources:App/NotchLyricsApp.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = E6D0AD508462FB9F43D4EB95 /* NotchLyricsApp.swift */;
+		};
+		72504040874357B947E9B8A3 /* build:App:Sources:App/SpotifyAPI.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 2D1548845A3C4B114151B7EF /* SpotifyAPI.swift */;
+		};
+		C1C2591EF7F87990976CB095 /* build:App:Sources:App/SpotifyAuth.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 274FFA2ECB41134E7A481276 /* SpotifyAuth.swift */;
+		};
+		575DE43A95D1795115387213 /* build:App:Sources:Shared/LyricsAttributes.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = DB9DBAA4A38C142FB7186A3A /* LyricsAttributes.swift */;
+		};
+		C8A558D3AEAE8234CF340E34 /* build:App:Sources:Shared/LyricsCore.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 0693C643946A43B14F20C64F /* LyricsCore.swift */;
+		};
+		0E92D7F8F79AF33ED3BFF7B1 /* build:App:Resources:Assets.xcassets */ = {
+			isa = PBXBuildFile;
+			fileRef = 6C36FFE920F24CEDB7CFDBFC /* Assets.xcassets */;
+		};
+		64CFEF92D1E564A2A631B49C /* build:App:Resources:App/PrivacyInfo.xcprivacy */ = {
+			isa = PBXBuildFile;
+			fileRef = B3DC004A3F4FD5B3A004E0BE /* PrivacyInfo.xcprivacy */;
+		};
+		CF0831B66C55953A5C332016 /* build:Widget:Sources:Widget/NotchLyricsWidget.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 53FB10A4BA357F9F8298DB79 /* NotchLyricsWidget.swift */;
+		};
+		B7B62183FF0D37639AD709A3 /* build:Widget:Sources:Shared/LyricsAttributes.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = DB9DBAA4A38C142FB7186A3A /* LyricsAttributes.swift */;
+		};
+		4FF494414813B33E54E85856 /* build:Widget:Sources:Shared/LyricsCore.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 0693C643946A43B14F20C64F /* LyricsCore.swift */;
+		};
+		24AE988C9FB5158A7D2C14BC /* build:Tests:Sources:Tests/LyricsTests.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 6C64A47B9A4F7B43FD387415 /* LyricsTests.swift */;
+		};
+		874C008267AE8F79F8EB039D /* build:embed-widget */ = {
+			isa = PBXBuildFile;
+			fileRef = 61EEBE5835A03A8149CF92A5 /* NotchLyricsWidget.appex */;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0C089CAF8788DC0649718B29 /* proxy:App:Widget */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5D209EEBE5CD864E365DE223;
+			remoteInfo = "NotchLyricsWidget";
+		};
+		5D8CE490E1697156BAD20235 /* proxy:Tests:App */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E9E8A73EBE63C40DC581C620;
+			remoteInfo = "NotchLyrics";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		30CBAE1CDB46885E47D4AA82 /* phase:embed-widget */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				874C008267AE8F79F8EB039D /* NotchLyricsWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		54628DF94BA9B9CD246EDB2A /* file:App/AppModel.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "AppModel.swift";
+			sourceTree = "<group>";
+		};
+		8D0DF7483F037CFC9918C8F3 /* file:App/Configuration.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Configuration.swift";
+			sourceTree = "<group>";
+		};
+		C125CD6FD6C744B3771F66D7 /* file:App/ContentView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "ContentView.swift";
+			sourceTree = "<group>";
+		};
+		624A8F936E0903B5DF7F6FC4 /* file:App/Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "Info.plist";
+			sourceTree = "<group>";
+		};
+		CA0BD1873AAF3E1C2DBD99AF /* file:App/Keychain.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Keychain.swift";
+			sourceTree = "<group>";
+		};
+		E27FBB5526F485AAD18139BB /* file:App/LiveActivityController.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LiveActivityController.swift";
+			sourceTree = "<group>";
+		};
+		4C65C70F803F3A9B1EFB0C2A /* file:App/LyricsRepository.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricsRepository.swift";
+			sourceTree = "<group>";
+		};
+		B3E035BF563E90769DC2A6A3 /* file:App/Network.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Network.swift";
+			sourceTree = "<group>";
+		};
+		E6D0AD508462FB9F43D4EB95 /* file:App/NotchLyricsApp.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "NotchLyricsApp.swift";
+			sourceTree = "<group>";
+		};
+		B3DC004A3F4FD5B3A004E0BE /* file:App/PrivacyInfo.xcprivacy */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xml;
+			path = "PrivacyInfo.xcprivacy";
+			sourceTree = "<group>";
+		};
+		2D1548845A3C4B114151B7EF /* file:App/SpotifyAPI.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "SpotifyAPI.swift";
+			sourceTree = "<group>";
+		};
+		274FFA2ECB41134E7A481276 /* file:App/SpotifyAuth.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "SpotifyAuth.swift";
+			sourceTree = "<group>";
+		};
+		DB9DBAA4A38C142FB7186A3A /* file:Shared/LyricsAttributes.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricsAttributes.swift";
+			sourceTree = "<group>";
+		};
+		0693C643946A43B14F20C64F /* file:Shared/LyricsCore.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricsCore.swift";
+			sourceTree = "<group>";
+		};
+		B861BC2F2696217D6987ED25 /* file:Widget/Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "Info.plist";
+			sourceTree = "<group>";
+		};
+		53FB10A4BA357F9F8298DB79 /* file:Widget/NotchLyricsWidget.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "NotchLyricsWidget.swift";
+			sourceTree = "<group>";
+		};
+		6C64A47B9A4F7B43FD387415 /* file:Tests/LyricsTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricsTests.swift";
+			sourceTree = "<group>";
+		};
+		6C36FFE920F24CEDB7CFDBFC /* file:Assets.xcassets */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = "Assets.xcassets";
+			sourceTree = "<group>";
+		};
+		4B1D30EE05116BB8D1C7EDE9 /* file:NotchLyrics.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			path = "NotchLyrics.app";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+			includeInIndex = 0;
+		};
+		61EEBE5835A03A8149CF92A5 /* file:NotchLyricsWidget.appex */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.app-extension;
+			path = "NotchLyricsWidget.appex";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+			includeInIndex = 0;
+		};
+		B6058851FC2EF900A59D0AE9 /* file:NotchLyricsTests.xctest */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = "NotchLyricsTests.xctest";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+			includeInIndex = 0;
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9D731E968E13A3D2472691F7 /* phase:App:Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A22C584FB6B49EF51B829F08 /* phase:Widget:Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		513F07971061FEADF26583AF /* phase:Tests:Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1C48CE29E4E135EE62951B22 /* group:App */ = {
+			isa = PBXGroup;
+			children = (
+				54628DF94BA9B9CD246EDB2A /* AppModel.swift */,
+				8D0DF7483F037CFC9918C8F3 /* Configuration.swift */,
+				C125CD6FD6C744B3771F66D7 /* ContentView.swift */,
+				624A8F936E0903B5DF7F6FC4 /* Info.plist */,
+				CA0BD1873AAF3E1C2DBD99AF /* Keychain.swift */,
+				E27FBB5526F485AAD18139BB /* LiveActivityController.swift */,
+				4C65C70F803F3A9B1EFB0C2A /* LyricsRepository.swift */,
+				B3E035BF563E90769DC2A6A3 /* Network.swift */,
+				E6D0AD508462FB9F43D4EB95 /* NotchLyricsApp.swift */,
+				B3DC004A3F4FD5B3A004E0BE /* PrivacyInfo.xcprivacy */,
+				2D1548845A3C4B114151B7EF /* SpotifyAPI.swift */,
+				274FFA2ECB41134E7A481276 /* SpotifyAuth.swift */,
+			);
+			path = "App";
+			sourceTree = "<group>";
+		};
+		44C7E229889FE9D1BB841A79 /* group:Shared */ = {
+			isa = PBXGroup;
+			children = (
+				DB9DBAA4A38C142FB7186A3A /* LyricsAttributes.swift */,
+				0693C643946A43B14F20C64F /* LyricsCore.swift */,
+			);
+			path = "Shared";
+			sourceTree = "<group>";
+		};
+		DDF05173B376DE398B5EAD82 /* group:Widget */ = {
+			isa = PBXGroup;
+			children = (
+				B861BC2F2696217D6987ED25 /* Info.plist */,
+				53FB10A4BA357F9F8298DB79 /* NotchLyricsWidget.swift */,
+			);
+			path = "Widget";
+			sourceTree = "<group>";
+		};
+		156052F04525D0F710673CF0 /* group:Tests */ = {
+			isa = PBXGroup;
+			children = (
+				6C64A47B9A4F7B43FD387415 /* LyricsTests.swift */,
+			);
+			path = "Tests";
+			sourceTree = "<group>";
+		};
+		5151B46607EBC8890D8DFCC2 /* group:Products */ = {
+			isa = PBXGroup;
+			children = (
+				4B1D30EE05116BB8D1C7EDE9 /* NotchLyrics.app */,
+				61EEBE5835A03A8149CF92A5 /* NotchLyricsWidget.appex */,
+				B6058851FC2EF900A59D0AE9 /* NotchLyricsTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		931BAC40E0989DC841B8C1D2 /* group:Main */ = {
+			isa = PBXGroup;
+			children = (
+				1C48CE29E4E135EE62951B22 /* App */,
+				44C7E229889FE9D1BB841A79 /* Shared */,
+				DDF05173B376DE398B5EAD82 /* Widget */,
+				156052F04525D0F710673CF0 /* Tests */,
+				6C36FFE920F24CEDB7CFDBFC /* Assets.xcassets */,
+				5151B46607EBC8890D8DFCC2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E9E8A73EBE63C40DC581C620 /* target:App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 28BA91ECCAACC46C4CA61EFE /* Build configuration list */;
+			buildPhases = (
+				E578E87ACD8C7604DF3450F4 /* Sources */,
+				9D731E968E13A3D2472691F7 /* Frameworks */,
+				C23058483E221559EA43D0E6 /* Resources */,
+				30CBAE1CDB46885E47D4AA82 /* embed-widget */,
+			);
+			buildRules = ();
+			dependencies = (
+				0F05E6DF255859AA596E2094 /* PBXTargetDependency */,
+			);
+			name = NotchLyrics;
+			productName = NotchLyrics;
+			productReference = 4B1D30EE05116BB8D1C7EDE9 /* NotchLyrics.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5D209EEBE5CD864E365DE223 /* target:Widget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 359DE0AD4E31E969747E6EF8 /* Build configuration list */;
+			buildPhases = (
+				4FA9C29D1A7CF7B86BC077B8 /* Sources */,
+				A22C584FB6B49EF51B829F08 /* Frameworks */,
+				630F088DA4548A60BA63ACA0 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = NotchLyricsWidget;
+			productName = NotchLyricsWidget;
+			productReference = 61EEBE5835A03A8149CF92A5 /* NotchLyricsWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		D36B0321388355F31175A5A1 /* target:Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A4DB0C35B0D57911E8C7A011 /* Build configuration list */;
+			buildPhases = (
+				3888744432495CC2D4B2CF11 /* Sources */,
+				513F07971061FEADF26583AF /* Frameworks */,
+				1C7D8FDAB70F55CEC4295B69 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (
+				F5920E7D6952E49C263F632C /* PBXTargetDependency */,
+			);
+			name = NotchLyricsTests;
+			productName = NotchLyricsTests;
+			productReference = B6058851FC2EF900A59D0AE9 /* NotchLyricsTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* project */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = YES; LastSwiftUpdateCheck = 2600; LastUpgradeCheck = 2600; TargetAttributes = {
+					E9E8A73EBE63C40DC581C620 = {CreatedOnToolsVersion = 26.0; ProvisioningStyle = Automatic; };
+					5D209EEBE5CD864E365DE223 = {CreatedOnToolsVersion = 26.0; ProvisioningStyle = Automatic; };
+					D36B0321388355F31175A5A1 = {CreatedOnToolsVersion = 26.0; ProvisioningStyle = Automatic; TestTargetID = E9E8A73EBE63C40DC581C620; };
+				}; };
+			buildConfigurationList = 84BBAC37BE387BB883EA01D5 /* Build configuration list for PBXProject */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = 931BAC40E0989DC841B8C1D2 /* Main Group */;
+			productRefGroup = 5151B46607EBC8890D8DFCC2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E9E8A73EBE63C40DC581C620 /* NotchLyrics */,
+				5D209EEBE5CD864E365DE223 /* NotchLyricsWidget */,
+				D36B0321388355F31175A5A1 /* NotchLyricsTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C23058483E221559EA43D0E6 /* phase:App:Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0E92D7F8F79AF33ED3BFF7B1 /* Assets.xcassets in Resources */,
+				64CFEF92D1E564A2A631B49C /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		630F088DA4548A60BA63ACA0 /* phase:Widget:Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1C7D8FDAB70F55CEC4295B69 /* phase:Tests:Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E578E87ACD8C7604DF3450F4 /* phase:App:Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EF736B222C0925098DE4EE75 /* AppModel.swift in Sources */,
+				5848566088ADBC62221FA35C /* Configuration.swift in Sources */,
+				898A737DC4FBD34A2BDE7FAB /* ContentView.swift in Sources */,
+				9422F17AD41DA7DABCEB7DAC /* Keychain.swift in Sources */,
+				88C4C65A1EA8EABCBF1C1CDF /* LiveActivityController.swift in Sources */,
+				F08FF58A952D86C88EEB852B /* LyricsRepository.swift in Sources */,
+				5AF7FA18AEADDD7078A5E677 /* Network.swift in Sources */,
+				DE17946A062F964417521C45 /* NotchLyricsApp.swift in Sources */,
+				72504040874357B947E9B8A3 /* SpotifyAPI.swift in Sources */,
+				C1C2591EF7F87990976CB095 /* SpotifyAuth.swift in Sources */,
+				575DE43A95D1795115387213 /* LyricsAttributes.swift in Sources */,
+				C8A558D3AEAE8234CF340E34 /* LyricsCore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4FA9C29D1A7CF7B86BC077B8 /* phase:Widget:Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CF0831B66C55953A5C332016 /* NotchLyricsWidget.swift in Sources */,
+				B7B62183FF0D37639AD709A3 /* LyricsAttributes.swift in Sources */,
+				4FF494414813B33E54E85856 /* LyricsCore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3888744432495CC2D4B2CF11 /* phase:Tests:Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				24AE988C9FB5158A7D2C14BC /* LyricsTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0F05E6DF255859AA596E2094 /* dep:App:Widget */ = {
+			isa = PBXTargetDependency;
+			target = 5D209EEBE5CD864E365DE223 /* NotchLyricsWidget */;
+			targetProxy = 0C089CAF8788DC0649718B29 /* PBXContainerItemProxy */;
+		};
+		F5920E7D6952E49C263F632C /* dep:Tests:App */ = {
+			isa = PBXTargetDependency;
+			target = E9E8A73EBE63C40DC581C620 /* NotchLyrics */;
+			targetProxy = 5D8CE490E1697156BAD20235 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A9497CE23FDDC0787512981E /* config:Project:Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				DEBUG_INFORMATION_FORMAT = "dwarf";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_COMPILATION_MODE = singlefile;
+			};
+			name = Debug;
+		};
+		A9DD297AC466B8C891118663 /* config:Project:Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+				ENABLE_TESTABILITY = NO;
+				ONLY_ACTIVE_ARCH = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		16F9DA685A3BA2253CA7F6DC /* config:App:Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TARGETED_DEVICE_FAMILY = "1";
+				SUPPORTS_MACCATALYST = NO;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.moath.notchlyrics;
+				INFOPLIST_FILE = App/Info.plist;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				SKIP_INSTALL = NO;
+			};
+			name = Debug;
+		};
+		79A8A3044A6E58FDF4976778 /* config:App:Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TARGETED_DEVICE_FAMILY = "1";
+				SUPPORTS_MACCATALYST = NO;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.moath.notchlyrics;
+				INFOPLIST_FILE = App/Info.plist;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				SKIP_INSTALL = NO;
+			};
+			name = Release;
+		};
+		47B5454A324C489468376108 /* config:Widget:Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TARGETED_DEVICE_FAMILY = "1";
+				SUPPORTS_MACCATALYST = NO;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.moath.notchlyrics.widget;
+				INFOPLIST_FILE = Widget/Info.plist;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		17E9E92ED496919018F1E0BB /* config:Widget:Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TARGETED_DEVICE_FAMILY = "1";
+				SUPPORTS_MACCATALYST = NO;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.moath.notchlyrics.widget;
+				INFOPLIST_FILE = Widget/Info.plist;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		FB290379199DD1C3CC0ECA01 /* config:Tests:Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TARGETED_DEVICE_FAMILY = "1";
+				SUPPORTS_MACCATALYST = NO;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.moath.notchlyrics.tests;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/NotchLyrics.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/NotchLyrics";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B9FB00CF4EF277833E1D1DBA /* config:Tests:Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TARGETED_DEVICE_FAMILY = "1";
+				SUPPORTS_MACCATALYST = NO;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.moath.notchlyrics.tests;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/NotchLyrics.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/NotchLyrics";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		84BBAC37BE387BB883EA01D5 /* configlist:Project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A9497CE23FDDC0787512981E /* Debug */,
+				A9DD297AC466B8C891118663 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		28BA91ECCAACC46C4CA61EFE /* configlist:App */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				16F9DA685A3BA2253CA7F6DC /* Debug */,
+				79A8A3044A6E58FDF4976778 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		359DE0AD4E31E969747E6EF8 /* configlist:Widget */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				47B5454A324C489468376108 /* Debug */,
+				17E9E92ED496919018F1E0BB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A4DB0C35B0D57911E8C7A011 /* configlist:Tests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB290379199DD1C3CC0ECA01 /* Debug */,
+				B9FB00CF4EF277833E1D1DBA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}

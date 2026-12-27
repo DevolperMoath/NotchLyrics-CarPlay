@@ -1,0 +1,39 @@
+name: Build unsigned iPhone IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'App/**'
+      - 'Shared/**'
+      - 'Widget/**'
+      - 'Assets.xcassets/**'
+      - 'NotchLyrics.xcodeproj/**'
+      - 'scripts/build-unsigned-ipa.sh'
+      - '.github/workflows/build-ipa.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notchlyrics-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Build unsigned device app and package IPA
+        shell: bash
+        run: bash scripts/build-unsigned-ipa.sh
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: NotchLyrics-unsigned-IPA
+          path: artifacts/NotchLyrics-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
