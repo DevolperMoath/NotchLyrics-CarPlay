@@ -13,6 +13,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var position: TimeInterval = 0
     @Published private(set) var offset: Double = 0
     @Published private(set) var connected = false
+    @Published private(set) var playerConnected = false
     @Published private(set) var busy = false
     @Published private(set) var liveActive = false
     @Published private(set) var localPlaying = false
@@ -82,6 +83,7 @@ final class AppModel: ObservableObject {
         if background && foreground {
             foreground = false
             spotify.suspend()
+        playerConnected = false
             updateIdleTimer()
             if mode == .local { position = snapshot?.position() ?? position }
             snapshot = nil
@@ -320,6 +322,7 @@ final class AppModel: ObservableObject {
 
     private func resetSession() async {
         spotify.suspend()
+        playerConnected = false
         sessionID = UUID()
         cancelLoops()
         mode = .idle
@@ -373,6 +376,14 @@ final class AppModel: ObservableObject {
         snapshot = PlaybackSnapshot(track: track, progress: min(track.duration, max(0, value)),
                                     playing: localPlaying, observedAt: .now)
         render()
+    }
+
+    func openSpotify() {
+        guard let url = URL(string: "spotify:"), UIApplication.shared.canOpenURL(url) else {
+            message = "Install the official Spotify app first."
+            return
+        }
+        UIApplication.shared.open(url)
     }
 
     func retryNow() {
@@ -430,6 +441,7 @@ final class AppModel: ObservableObject {
             let new = try await spotify.playback(clientID: spotifyClientID)
             guard !Task.isCancelled, sessionID == id, foreground else { return }
             pollFailures = 0
+            playerConnected = spotify.isConnected
             connected = UserDefaults.standard.bool(forKey: "remoteAuthorized.v1") && auth.connected(clientID: spotifyClientID)
             playbackMessage = ""
             let interval = (new?.playing == true) ? Configuration.pollInterval : Configuration.pausedPollInterval
@@ -468,6 +480,7 @@ final class AppModel: ObservableObject {
             guard !Task.isCancelled, sessionID == id, foreground else { return }
             if let snapshot { position = snapshot.position() }
             snapshot = nil
+            playerConnected = spotify.isConnected
             pollFailures += 1
             pollAt = Date().addingTimeInterval(min(60, 4 * pow(2, Double(min(4, pollFailures - 1)))))
             playbackMessage = error.localizedDescription
