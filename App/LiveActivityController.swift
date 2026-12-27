@@ -21,6 +21,9 @@ final class LiveActivityController {
     }
 
     func start(_ state: LyricsAttributes.ContentState) async throws {
+        guard Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool == true else {
+            throw ServiceError.unavailable("Installed app is missing NSSupportsLiveActivities. Reinstall the IPA with its widget extension retained.")
+        }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             throw ServiceError.unavailable("Live Activities are disabled. Enable them in iPhone Settings.")
         }
