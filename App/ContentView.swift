@@ -439,7 +439,7 @@ private struct SettingsView: View {
                 }
             }
             .onAppear {
-                clientID = model.spotifyClientID
+                clientID = model.spotifyClientIDDraft
             }
             .alert("Authorized use only", isPresented: $confirmEnable) {
                 Button("I have the required permission") { model.enableSpotifyIntegration() }
