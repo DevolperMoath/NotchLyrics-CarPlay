@@ -75,14 +75,18 @@ final class SpotifyAuth: NSObject, ASWebAuthenticationPresentationContextProvidi
         try Task.checkCancellation()
         let result = URLComponents(url: callback, resolvingAgainstBaseURL: false)
         guard result?.scheme == Configuration.callbackScheme,
-              result?.host == "callback", result?.path == "",
-              let query = result?.queryItems,
-              query.filter({ $0.name == "state" }).count == 1,
-              query.first(where: { $0.name == "state" })?.value == state else {
-            throw ServiceError.authorization("Invalid OAuth callback or state.")
+              result?.host == "callback", result?.path == "" || result?.path == "/",
+              result?.user == nil, result?.password == nil, result?.port == nil,
+              result?.fragment == nil, let query = result?.queryItems else {
+            throw ServiceError.authorization("Invalid Spotify callback. Check the registered redirect URI.")
         }
+        // Report denial without accepting any authorization code or token.
         if query.contains(where: { $0.name == "error" }) {
-            throw ServiceError.authorization("Spotify access was not granted.")
+            throw ServiceError.authorization("Spotify denied authorization. Check your app's eligibility, Premium requirement, and user access.")
+        }
+        guard query.filter({ $0.name == "state" }).count == 1,
+              query.first(where: { $0.name == "state" })?.value == state else {
+            throw ServiceError.authorization("Invalid OAuth state. Try signing in again.")
         }
         guard query.filter({ $0.name == "code" }).count == 1,
               let code = query.first(where: { $0.name == "code" })?.value, !code.isEmpty else {
@@ -160,6 +164,9 @@ final class SpotifyAuth: NSObject, ASWebAuthenticationPresentationContextProvidi
         if response.statusCode == 429 {
             retryGate.block(until: HTTP.retryDate(response))
             throw ServiceError.rateLimited(service: "Spotify sign-in", until: blockedUntil, quota: false)
+        }
+        if response.statusCode == 403 {
+            throw ServiceError.authorization("Spotify denied access to this app. Check its eligibility and Premium requirement in the Developer Dashboard.")
         }
         if response.statusCode == 400 || response.statusCode == 401 {
             struct OAuthError: Decodable { let error: String }
