@@ -1,5 +1,6 @@
 import Foundation
 import SpotifyiOS
+import UIKit
 
 // Experimental official SDK transport. Playback metadata never uses Web API.
 @MainActor
@@ -14,6 +15,18 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
 
     init(auth: SpotifyAuth) { self.auth = auth; super.init() }
 
+    var isConnected: Bool { remote?.isConnected == true }
+
+    private func describe(_ error: Error?) -> String {
+        guard let error else { return "Spotify did not provide an error." }
+        let ns = error as NSError
+        var detail = "\(ns.localizedDescription) [\(ns.domain):\(ns.code)]"
+        if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
+            detail += " / \(underlying.localizedDescription) [\(underlying.domain):\(underlying.code)]"
+        }
+        return detail
+    }
+
     func suspend() {
         remote?.delegate = nil
         remote?.disconnect()
@@ -21,6 +34,7 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
         currentToken = ""
         connecting = false
         lastAttempt = .distantPast
+        connectionError = ""
     }
 
     func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
@@ -31,16 +45,20 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
     func appRemote(_ appRemote: SPTAppRemote, didDisconnectWithError error: Error?) {
         guard remote === appRemote else { return }
         connecting = false
-        connectionError = error?.localizedDescription ?? "Spotify disconnected."
+        connectionError = describe(error)
     }
     func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
         guard remote === appRemote else { return }
         connecting = false
-        connectionError = error?.localizedDescription ?? "Spotify refused the connection."
+        connectionError = describe(error)
     }
 
     func playback(clientID: String) async throws -> PlaybackSnapshot? {
+        guard UIApplication.shared.canOpenURL(URL(string: "spotify:")!) else {
+            throw ServiceError.unavailable("Install the official Spotify app first.")
+        }
         let token = try await auth.accessToken(clientID: clientID)
+        try Task.checkCancellation()
         if remote == nil || currentClient != clientID || currentToken != token {
             suspend()
             let config = SPTConfiguration(clientID: clientID, redirectURL: URL(string: Configuration.redirectURI)!)
@@ -53,12 +71,23 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
         }
         guard let remote else { throw ServiceError.unavailable("App Remote unavailable.") }
         if !remote.isConnected {
-            if Date().timeIntervalSince(lastAttempt) >= 8 {
+            if !connecting && Date().timeIntervalSince(lastAttempt) >= 8 {
                 connecting = true
+                connectionError = ""
                 lastAttempt = .now
                 remote.connect()
             }
-            throw ServiceError.unavailable(connectionError.isEmpty ? "Connecting to Spotify. Start music in Spotify, then return here." : "App Remote: " + connectionError)
+            // Connection is asynchronous. Do not report failure while the SDK is handshaking.
+            let deadline = Date().addingTimeInterval(15)
+            while connecting && !remote.isConnected && Date() < deadline {
+                try await Task.sleep(for: .milliseconds(250))
+                guard self.remote === remote else { throw CancellationError() }
+            }
+            if !remote.isConnected {
+                let detail = connectionError.isEmpty ? "Connection timed out." : connectionError
+                if connecting { suspend() }
+                throw ServiceError.unavailable("App Remote: " + detail + " Open Spotify, play a song on this iPhone, then return and retry. Spotify account eligibility may also affect access.")
+            }
         }
         guard let api = remote.playerAPI else { return nil }
         return try await withCheckedThrowingContinuation { continuation in
