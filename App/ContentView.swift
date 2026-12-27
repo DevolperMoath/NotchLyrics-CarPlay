@@ -96,8 +96,8 @@ struct ContentView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             HStack(spacing: 6) {
-                Circle().fill(model.connected ? Color.green : Color.secondary).frame(width: 7, height: 7)
-                Text(model.connected ? "Spotify connected" : "Spotify not connected")
+                Circle().fill(model.playerConnected ? Color.green : (model.connected ? Color.orange : Color.secondary)).frame(width: 7, height: 7)
+                Text(model.playerConnected ? "Spotify player connected" : (model.connected ? "Spotify authorized · player not connected" : "Spotify not authorized"))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
             }
@@ -294,6 +294,11 @@ struct ContentView: View {
     private var sessionActions: some View {
         VStack(spacing: 10) {
             if model.mode == .spotify {
+                Button { model.openSpotify() } label: {
+                    Label("Open Spotify on this iPhone", systemImage: "music.note")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
                 Button { model.retryNow() } label: {
                     Label("Refresh playback & lyrics", systemImage: "arrow.clockwise")
                         .frame(maxWidth: .infinity)
