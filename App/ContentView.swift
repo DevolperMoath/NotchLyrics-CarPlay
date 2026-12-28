@@ -378,7 +378,7 @@ private struct SettingsView: View {
                             Task { await model.connect(clientID: clientID) }
                         } label: {
                             if model.busy { ProgressView() }
-                            else { Text(model.connected ? "Reconnect App Remote" : "Sign in for App Remote") }
+                            else { Text(model.connected ? "Reconnect in Spotify" : "Authorize in Spotify") }
                         }
                         .disabled(model.busy || clientID.trimmingCharacters(in: .whitespacesAndNewlines).count != 32)
                         if !model.lrclibConfigured {
