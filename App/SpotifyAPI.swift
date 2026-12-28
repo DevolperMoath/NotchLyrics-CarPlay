@@ -118,7 +118,7 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
         guard UIApplication.shared.canOpenURL(URL(string: "spotify:")!) else {
             throw ServiceError.unavailable("Install the official Spotify app first.")
         }
-        guard authorized(clientID: clientID) else { throw ServiceError.authorization }
+        guard authorized(clientID: clientID) else { throw ServiceError.authorization("Reconnect Spotify using the native sign-in.") }
         let token = currentToken
         try Task.checkCancellation()
         if remote == nil {
