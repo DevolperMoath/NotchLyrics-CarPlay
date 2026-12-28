@@ -53,12 +53,12 @@ final class AppModel: ObservableObject {
     init() {
         let auth = SpotifyAuth()
         self.auth = auth
-        self.spotify = SpotifyAPI(auth: auth)
+        self.spotify = SpotifyAPI()
         let defaults = UserDefaults.standard
         let clientID = defaults.string(forKey: "spotifyClientID") ?? ""
         spotifyClientID = clientID
         keepScreenAwake = defaults.object(forKey: "keepScreenAwake") as? Bool ?? true
-        connected = Configuration.approvedSpotifyIntegration && defaults.bool(forKey: "remoteAuthorized.v1") && auth.connected(clientID: clientID)
+        connected = false
         let saved = defaults.double(forKey: "syncOffset")
         offset = saved.isFinite ? min(10, max(-10, saved)) : 0
     }
@@ -83,7 +83,7 @@ final class AppModel: ObservableObject {
         if background && foreground {
             foreground = false
             spotify.suspend()
-        playerConnected = false
+            playerConnected = false
             updateIdleTimer()
             if mode == .local { position = snapshot?.position() ?? position }
             snapshot = nil
@@ -134,7 +134,7 @@ final class AppModel: ObservableObject {
         guard !busy, spotifyIntegrationAvailable else { return }
         Configuration.setSpotifyAuthorizedUse(true)
         spotifyApproved = Configuration.approvedSpotifyIntegration
-        connected = spotifyApproved && UserDefaults.standard.bool(forKey: "remoteAuthorized.v1") && auth.connected(clientID: spotifyClientID)
+        connected = spotifyApproved && spotify.authorized(clientID: spotifyClientID)
         message = "Enter your Spotify Client ID, then sign in."
     }
 
@@ -144,6 +144,7 @@ final class AppModel: ObservableObject {
         defer { busy = false }
         // Revoke the local authorization before stopping requests and deleting data.
         Configuration.setSpotifyAuthorizedUse(false)
+        spotify.clearAuthorization()
         UserDefaults.standard.set(false, forKey: "remoteAuthorized.v1")
         spotifyApproved = false
         connected = false
@@ -179,18 +180,17 @@ final class AppModel: ObservableObject {
         connected = false
         do {
             await resetSession()
+            try auth.disconnect() // Remove legacy web OAuth credentials.
             if cleaned != spotifyClientID {
-                try auth.disconnect()
                 try repository.clear()
             }
             spotifyClientID = cleaned
             UserDefaults.standard.set(cleaned, forKey: "spotifyClientID")
-            try await auth.login(clientID: cleaned)
-            UserDefaults.standard.set(true, forKey: "remoteAuthorized.v1")
+            try await spotify.authorize(clientID: cleaned)
             connected = true
-            message = "Spotify authorized. Start sync when a track is playing."
+            message = "Spotify authorized for this session. Start sync when a track is playing."
         } catch {
-            connected = UserDefaults.standard.bool(forKey: "remoteAuthorized.v1") && auth.connected(clientID: spotifyClientID)
+            connected = spotify.authorized(clientID: spotifyClientID)
             message = error.localizedDescription
         }
     }
@@ -207,7 +207,7 @@ final class AppModel: ObservableObject {
             connected = false
             message = "Spotify disconnected and cached lyrics removed."
         } catch {
-            connected = UserDefaults.standard.bool(forKey: "remoteAuthorized.v1") && auth.connected(clientID: spotifyClientID)
+            connected = spotify.authorized(clientID: spotifyClientID)
             message = error.localizedDescription
         }
     }
@@ -378,6 +378,11 @@ final class AppModel: ObservableObject {
         render()
     }
 
+    func handleSpotifyCallback(_ url: URL) {
+        guard spotifyApproved else { return }
+        spotify.handleCallback(url)
+    }
+
     func openSpotify() {
         guard let url = URL(string: "spotify:"), UIApplication.shared.canOpenURL(url) else {
             message = "Install the official Spotify app first."
@@ -442,7 +447,7 @@ final class AppModel: ObservableObject {
             guard !Task.isCancelled, sessionID == id, foreground else { return }
             pollFailures = 0
             playerConnected = spotify.isConnected
-            connected = UserDefaults.standard.bool(forKey: "remoteAuthorized.v1") && auth.connected(clientID: spotifyClientID)
+            connected = spotify.authorized(clientID: spotifyClientID)
             playbackMessage = ""
             let interval = (new?.playing == true) ? Configuration.pollInterval : Configuration.pausedPollInterval
             pollAt = Date().addingTimeInterval(interval)
@@ -484,7 +489,7 @@ final class AppModel: ObservableObject {
             pollFailures += 1
             pollAt = Date().addingTimeInterval(min(60, 4 * pow(2, Double(min(4, pollFailures - 1)))))
             playbackMessage = error.localizedDescription
-            connected = UserDefaults.standard.bool(forKey: "remoteAuthorized.v1") && auth.connected(clientID: spotifyClientID)
+            connected = spotify.authorized(clientID: spotifyClientID)
             playbackOverride = HTTP.isOffline(error) ? .offline : .error
             if let service = error as? ServiceError {
                 switch service {
