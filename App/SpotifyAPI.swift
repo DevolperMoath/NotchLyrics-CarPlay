@@ -5,7 +5,6 @@ import UIKit
 // Experimental official SDK transport. Playback metadata never uses Web API.
 @MainActor
 final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
-    private let auth: SpotifyAuth
     private var remote: SPTAppRemote?
     private var currentClient = ""
     private var currentToken = ""
@@ -13,7 +12,68 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
     private var lastAttempt = Date.distantPast
     private var connectionError = ""
 
-    init(auth: SpotifyAuth) { self.auth = auth; super.init() }
+    private var pendingAuthorization = false
+    private var authorizationError: String?
+    private var authorizationDeadline = Date.distantPast
+
+    override init() { super.init() }
+
+    func authorized(clientID: String) -> Bool {
+        currentClient == clientID && !currentToken.isEmpty
+    }
+
+    func clearAuthorization() {
+        pendingAuthorization = false
+        authorizationError = nil
+        suspend()
+        currentToken = ""
+        currentClient = ""
+    }
+
+    func authorize(clientID: String) async throws {
+        clearAuthorization()
+        guard UIApplication.shared.canOpenURL(URL(string: "spotify:")!) else {
+            throw ServiceError.unavailable("Install the official Spotify app first.")
+        }
+        currentClient = clientID
+        let config = SPTConfiguration(clientID: clientID, redirectURL: URL(string: Configuration.redirectURI)!)
+        let instance = SPTAppRemote(configuration: config, logLevel: .none)
+        instance.delegate = self
+        remote = instance
+        pendingAuthorization = true
+        authorizationDeadline = Date().addingTimeInterval(120)
+        defer { pendingAuthorization = false }
+        // Empty URI resumes the last track if Spotify is not already playing.
+        instance.authorizeAndPlayURI("") { [weak self] installed in
+            Task { @MainActor in
+                guard let self, self.pendingAuthorization, self.remote === instance else { return }
+                if !installed { self.authorizationError = "Spotify could not open for authorization." }
+            }
+        }
+        while Date() < authorizationDeadline {
+            try Task.checkCancellation()
+            if let authorizationError { throw ServiceError.unavailable(authorizationError) }
+            if authorized(clientID: clientID) { return }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        throw ServiceError.unavailable("Spotify authorization timed out. Return to NotchLyrics after approving access.")
+    }
+
+    func handleCallback(_ url: URL) {
+        guard pendingAuthorization, Date() < authorizationDeadline,
+              let expected = URL(string: Configuration.redirectURI),
+              url.scheme == expected.scheme, url.host == expected.host, url.path == expected.path,
+              let remote else { return }
+        let parameters = remote.authorizationParameters(from: url)
+        if let error = parameters?[SPTAppRemoteErrorDescriptionKey] {
+            authorizationError = error
+        } else if let token = parameters?[SPTAppRemoteAccessTokenKey], !token.isEmpty {
+            currentToken = token
+            remote.connectionParameters.accessToken = token
+        } else {
+            authorizationError = "Spotify returned no authorization token."
+        }
+    }
 
     var isConnected: Bool { remote?.isConnected == true }
 
@@ -28,10 +88,11 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
     }
 
     func suspend() {
+        // Keep the SDK object alive during the explicit app-switch authorization.
+        guard !pendingAuthorization else { return }
         remote?.delegate = nil
         remote?.disconnect()
         remote = nil
-        currentToken = ""
         connecting = false
         lastAttempt = .distantPast
         connectionError = ""
@@ -57,9 +118,10 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
         guard UIApplication.shared.canOpenURL(URL(string: "spotify:")!) else {
             throw ServiceError.unavailable("Install the official Spotify app first.")
         }
-        let token = try await auth.accessToken(clientID: clientID)
+        guard authorized(clientID: clientID) else { throw ServiceError.authorization }
+        let token = currentToken
         try Task.checkCancellation()
-        if remote == nil || currentClient != clientID || currentToken != token {
+        if remote == nil {
             suspend()
             let config = SPTConfiguration(clientID: clientID, redirectURL: URL(string: Configuration.redirectURI)!)
             let instance = SPTAppRemote(configuration: config, logLevel: .none)
