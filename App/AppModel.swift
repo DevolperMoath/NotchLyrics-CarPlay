@@ -184,6 +184,18 @@ final class AppModel: ObservableObject {
     }
 
     func connect(clientID: String) async {
+        await authorizeSpotify(clientID: clientID)
+        if connected { await startAfterAuthorization() }
+    }
+
+    // Connect to the player immediately: a token alone does not prove Spotify accepts this app.
+    private func startAfterAuthorization() async {
+        for _ in 0..<20 where !foreground { try? await Task.sleep(for: .milliseconds(150)) }
+        guard mode == .idle else { return }
+        await startSpotify()
+    }
+
+    private func authorizeSpotify(clientID: String) async {
         guard !busy, spotifyApproved else { return }
         busy = true
         defer { busy = false }
@@ -402,7 +414,17 @@ final class AppModel: ObservableObject {
 
     func handleSpotifyCallback(_ url: URL) {
         guard spotifyApproved else { return }
-        spotify.handleCallback(url)
+        guard let result = spotify.handleCallback(url) else { return }
+        // While connect() is waiting it reports the outcome itself.
+        guard !busy else { return }
+        switch result {
+        case .token:
+            connected = spotify.authorized(clientID: spotifyClientID)
+            if connected { Task { await startAfterAuthorization() } }
+        case .failure(let reason):
+            connected = false
+            message = reason
+        }
     }
 
     func openSpotify() {

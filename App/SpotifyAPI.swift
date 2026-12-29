@@ -22,6 +22,61 @@ private final class PlayerStateRequest: @unchecked Sendable {
     }
 }
 
+enum SpotifyCallback: Equatable {
+    case token(String)
+    case failure(String)
+
+    // Spotify may return "scheme://callback" or "scheme://callback/"; both are the same redirect.
+    static func isCallback(_ url: URL, redirect: URL) -> Bool {
+        func path(_ value: URL) -> String { value.path == "/" ? "" : value.path }
+        return url.scheme?.lowercased() == redirect.scheme?.lowercased()
+            && url.host?.lowercased() == redirect.host?.lowercased()
+            && path(url) == path(redirect)
+    }
+
+    // The token can arrive in the query or in the fragment.
+    static func parse(_ url: URL, sdkToken: String? = nil, sdkError: String? = nil) -> Self {
+        var values: [String: String] = [:]
+        let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        var fragment = URLComponents()
+        fragment.percentEncodedQuery = parts?.percentEncodedFragment
+        for item in (parts?.queryItems ?? []) + (fragment.queryItems ?? []) {
+            if let value = item.value, !value.isEmpty { values[item.name] = value }
+        }
+        if let token = sdkToken ?? values["access_token"], !token.isEmpty { return .token(token) }
+        if let reason = sdkError ?? values["error_description"] ?? values["error"], !reason.isEmpty {
+            return .failure("Spotify refused authorization: "
+                + reason.replacingOccurrences(of: "+", with: " ")
+                + ". Check the Client ID, callback URL, Bundle ID (\(Bundle.main.bundleIdentifier ?? "unknown")) and authorized users in the Spotify Dashboard.")
+        }
+        // Name the parameters only; never show their values.
+        let names = values.keys.sorted().joined(separator: ", ")
+        return .failure("Spotify returned without a token (received: \(names.isEmpty ? "nothing" : names)). Check the Bundle ID (\(Bundle.main.bundleIdentifier ?? "unknown")) and callback URL in the Spotify Dashboard.")
+    }
+}
+
+// Remembers a sign-in the user started, so its callback survives app termination.
+enum PendingSpotifyLogin {
+    private static let clientKey = "pendingSpotifyLogin.client"
+    private static let dateKey = "pendingSpotifyLogin.date"
+
+    static func begin(clientID: String) {
+        UserDefaults.standard.set(clientID, forKey: clientKey)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: dateKey)
+    }
+
+    static func clientID(now: Date = .now) -> String? {
+        let age = now.timeIntervalSince1970 - UserDefaults.standard.double(forKey: dateKey)
+        guard age >= 0, age < 600 else { return nil }
+        return UserDefaults.standard.string(forKey: clientKey)
+    }
+
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: clientKey)
+        UserDefaults.standard.removeObject(forKey: dateKey)
+    }
+}
+
 // Experimental official SDK transport. Playback metadata never uses Web API.
 @MainActor
 final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
@@ -46,6 +101,7 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
     }
 
     func clearAuthorization() {
+        PendingSpotifyLogin.clear()
         pendingAuthorization = false
         authorizationError = nil
         suspend()
@@ -59,10 +115,9 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
             throw ServiceError.unavailable("Install the official Spotify app first.")
         }
         currentClient = clientID
-        let config = SPTConfiguration(clientID: clientID, redirectURL: URL(string: Configuration.redirectURI)!)
-        let instance = SPTAppRemote(configuration: config, logLevel: .none)
-        instance.delegate = self
+        let instance = makeRemote(clientID: clientID)
         remote = instance
+        PendingSpotifyLogin.begin(clientID: clientID)
         pendingAuthorization = true
         leftForAuthorization = false
         authorizationDeadline = Date().addingTimeInterval(120)
@@ -80,7 +135,7 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
             if authorized(clientID: clientID) { return }
             try await Task.sleep(for: .milliseconds(250))
         }
-        throw ServiceError.unavailable("Spotify authorization timed out. Return to NotchLyrics after approving access.")
+        throw ServiceError.unavailable("NotchLyrics received no reply from Spotify. Approve access in Spotify, and check that the callback URL is registered exactly in the Spotify Dashboard.")
     }
 
     // Time spent approving access inside Spotify must not count against the deadline.
@@ -97,21 +152,38 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
         authorizationDeadline = Date().addingTimeInterval(8)
     }
 
-    func handleCallback(_ url: URL) {
-        guard pendingAuthorization, Date() < authorizationDeadline,
-              let expected = URL(string: Configuration.redirectURI),
-              url.scheme == expected.scheme, url.host == expected.host, url.path == expected.path,
-              let remote else { return }
-        let parameters = remote.authorizationParameters(from: url)
-        if let error = parameters?[SPTAppRemoteErrorDescriptionKey] {
-            authorizationError = error
-        } else if let token = parameters?[SPTAppRemoteAccessTokenKey], !token.isEmpty {
+    // Returns nil when the URL is not a Spotify callback this app asked for.
+    // Works even if authorize() is no longer waiting: iOS may have terminated the app while
+    // Spotify was open, or the user may have approved after the wait ended.
+    func handleCallback(_ url: URL) -> SpotifyCallback? {
+        guard let redirect = URL(string: Configuration.redirectURI),
+              SpotifyCallback.isCallback(url, redirect: redirect),
+              let clientID = PendingSpotifyLogin.clientID() else { return nil }
+        if remote == nil || currentClient != clientID {
+            suspend()
+            remote = makeRemote(clientID: clientID)
+            currentClient = clientID
+        }
+        let parameters = remote?.authorizationParameters(from: url)
+        let result = SpotifyCallback.parse(url, sdkToken: parameters?[SPTAppRemoteAccessTokenKey],
+                                           sdkError: parameters?[SPTAppRemoteErrorDescriptionKey])
+        PendingSpotifyLogin.clear()
+        switch result {
+        case .token(let token):
             currentToken = token
             tokenReceivedAt = .now
-            remote.connectionParameters.accessToken = token
-        } else {
-            authorizationError = "Spotify returned no authorization token."
+            remote?.connectionParameters.accessToken = token
+        case .failure(let reason):
+            authorizationError = reason
         }
+        return result
+    }
+
+    private func makeRemote(clientID: String) -> SPTAppRemote {
+        let config = SPTConfiguration(clientID: clientID, redirectURL: URL(string: Configuration.redirectURI)!)
+        let instance = SPTAppRemote(configuration: config, logLevel: .none)
+        instance.delegate = self
+        return instance
     }
 
     var isConnected: Bool { remote?.isConnected == true }
@@ -162,9 +234,7 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
         try Task.checkCancellation()
         if remote == nil {
             suspend()
-            let config = SPTConfiguration(clientID: clientID, redirectURL: URL(string: Configuration.redirectURI)!)
-            let instance = SPTAppRemote(configuration: config, logLevel: .none)
-            instance.delegate = self
+            let instance = makeRemote(clientID: clientID)
             instance.connectionParameters.accessToken = token
             remote = instance
             currentClient = clientID

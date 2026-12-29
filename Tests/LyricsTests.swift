@@ -103,6 +103,30 @@ final class LyricsTests: XCTestCase {
         XCTAssertLessThan(try JSONEncoder().encode(bounded).count, 4096)
     }
 
+    func testSpotifyCallbackVariants() {
+        let redirect = URL(string: Configuration.redirectURI)!
+        func url(_ suffix: String) -> URL { URL(string: Configuration.redirectURI + suffix)! }
+        for suffix in ["?access_token=abc", "/?access_token=abc", "#access_token=abc", "/?spotify_version=9#access_token=abc&expires_in=3600"] {
+            XCTAssertTrue(SpotifyCallback.isCallback(url(suffix), redirect: redirect), suffix)
+            XCTAssertEqual(SpotifyCallback.parse(url(suffix)), .token("abc"), suffix)
+        }
+        XCTAssertFalse(SpotifyCallback.isCallback(URL(string: "other.app://callback?access_token=abc")!, redirect: redirect))
+        XCTAssertFalse(SpotifyCallback.isCallback(url("/other?access_token=abc"), redirect: redirect))
+        guard case .failure(let denied) = SpotifyCallback.parse(url("?error=access_denied")) else { return XCTFail() }
+        XCTAssertTrue(denied.contains("access_denied"))
+        guard case .failure(let code) = SpotifyCallback.parse(url("?code=secret")) else { return XCTFail() }
+        XCTAssertTrue(code.contains("code"))
+        XCTAssertFalse(code.contains("secret"))
+    }
+
+    func testPendingSpotifyLoginExpires() {
+        PendingSpotifyLogin.begin(clientID: "client")
+        XCTAssertEqual(PendingSpotifyLogin.clientID(), "client")
+        XCTAssertNil(PendingSpotifyLogin.clientID(now: Date().addingTimeInterval(601)))
+        PendingSpotifyLogin.clear()
+        XCTAssertNil(PendingSpotifyLogin.clientID())
+    }
+
     func testOAuthFormEncoding() {
         let body = HTTP.form(["a": "a+b & c", "redirect_uri": Configuration.redirectURI])
         let text = String(decoding: body, as: UTF8.self)
