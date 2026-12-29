@@ -2,12 +2,34 @@ import Foundation
 import SpotifyiOS
 import UIKit
 
+// Resumes a player-state request once, whether the SDK answers, fails or never replies.
+private final class PlayerStateRequest: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<PlaybackSnapshot?, Error>?
+
+    init(_ continuation: CheckedContinuation<PlaybackSnapshot?, Error>) {
+        self.continuation = continuation
+    }
+
+    @discardableResult
+    func finish(_ result: Result<PlaybackSnapshot?, Error>) -> Bool {
+        lock.lock()
+        let pending = continuation
+        continuation = nil
+        lock.unlock()
+        pending?.resume(with: result)
+        return pending != nil
+    }
+}
+
 // Experimental official SDK transport. Playback metadata never uses Web API.
 @MainActor
 final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
     private var remote: SPTAppRemote?
     private var currentClient = ""
     private var currentToken = ""
+    private var tokenReceivedAt = Date.distantPast
+    private let tokenLifetime: TimeInterval = 3600
     private var connecting = false
     private var lastAttempt = Date.distantPast
     private var connectionError = ""
@@ -15,6 +37,7 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
     private var pendingAuthorization = false
     private var authorizationError: String?
     private var authorizationDeadline = Date.distantPast
+    private var leftForAuthorization = false
 
     override init() { super.init() }
 
@@ -41,6 +64,7 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
         instance.delegate = self
         remote = instance
         pendingAuthorization = true
+        leftForAuthorization = false
         authorizationDeadline = Date().addingTimeInterval(120)
         defer { pendingAuthorization = false }
         // Empty URI resumes the last track if Spotify is not already playing.
@@ -59,6 +83,20 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
         throw ServiceError.unavailable("Spotify authorization timed out. Return to NotchLyrics after approving access.")
     }
 
+    // Time spent approving access inside Spotify must not count against the deadline.
+    func applicationEnteredBackground() {
+        guard pendingAuthorization else { return }
+        leftForAuthorization = true
+        authorizationDeadline = .distantFuture
+    }
+
+    // Returning without a callback means the user cancelled; do not lock the UI for two minutes.
+    func applicationBecameActive() {
+        guard pendingAuthorization, leftForAuthorization else { return }
+        leftForAuthorization = false
+        authorizationDeadline = Date().addingTimeInterval(8)
+    }
+
     func handleCallback(_ url: URL) {
         guard pendingAuthorization, Date() < authorizationDeadline,
               let expected = URL(string: Configuration.redirectURI),
@@ -69,6 +107,7 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
             authorizationError = error
         } else if let token = parameters?[SPTAppRemoteAccessTokenKey], !token.isEmpty {
             currentToken = token
+            tokenReceivedAt = .now
             remote.connectionParameters.accessToken = token
         } else {
             authorizationError = "Spotify returned no authorization token."
@@ -133,7 +172,8 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
         }
         guard let remote else { throw ServiceError.unavailable("App Remote unavailable.") }
         if !remote.isConnected {
-            if !connecting && Date().timeIntervalSince(lastAttempt) >= 8 {
+            // Shorter than the 4 s minimum backoff, so every retry makes a real attempt.
+            if !connecting && Date().timeIntervalSince(lastAttempt) >= 3 {
                 connecting = true
                 connectionError = ""
                 lastAttempt = .now
@@ -148,20 +188,32 @@ final class SpotifyAPI: NSObject, SPTAppRemoteDelegate {
             if !remote.isConnected {
                 let detail = connectionError.isEmpty ? "Connection timed out." : connectionError
                 if connecting { suspend() }
+                if Date().timeIntervalSince(tokenReceivedAt) >= tokenLifetime {
+                    // App Remote has no refresh token, so retrying an expired token can never succeed.
+                    clearAuthorization()
+                    throw ServiceError.authorization("Spotify sign-in expired. Authorize Spotify again in Settings.")
+                }
                 throw ServiceError.unavailable("App Remote: " + detail + " Open Spotify, play a song on this iPhone, then return and retry. Spotify account eligibility may also affect access.")
             }
         }
         guard let api = remote.playerAPI else { return nil }
         return try await withCheckedThrowingContinuation { continuation in
+            let request = PlayerStateRequest(continuation)
+            // The SDK may never call back if the connection drops mid-request.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(6))
+                let timedOut = request.finish(.failure(ServiceError.unavailable("Spotify stopped responding. Reconnecting.")))
+                if timedOut, let self, self.remote === remote { self.suspend() }
+            }
             api.getPlayerState { value, error in
-                if let error { continuation.resume(throwing: error); return }
-                guard let state = value as? SPTAppRemotePlayerState else { continuation.resume(returning: nil); return }
+                if let error { request.finish(.failure(error)); return }
+                guard let state = value as? SPTAppRemotePlayerState else { request.finish(.success(nil)); return }
                 let t = state.track
-                guard !t.isAdvertisement, !t.isEpisode, t.duration > 0 else { continuation.resume(returning: nil); return }
+                guard !t.isAdvertisement, !t.isEpisode, t.duration > 0 else { request.finish(.success(nil)); return }
                 let track = Track(id: t.uri, title: t.name, artists: [t.artist.name], album: t.album.name,
                                   duration: Double(t.duration) / 1000, spotifyURL: nil)
-                continuation.resume(returning: PlaybackSnapshot(track: track, progress: Double(state.playbackPosition) / 1000,
-                                                                 playing: !state.isPaused, observedAt: .now))
+                request.finish(.success(PlaybackSnapshot(track: track, progress: Double(state.playbackPosition) / 1000,
+                                                         playing: !state.isPaused, observedAt: .now)))
             }
         }
     }

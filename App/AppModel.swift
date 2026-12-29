@@ -49,6 +49,9 @@ final class AppModel: ObservableObject {
     private var pollHalted = false
     private var lyricsHalted = false
     private var forceLyricsLookup = false
+    private var notice = ""
+    private var noticeUntil = Date.distantPast
+    private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     init() {
         let auth = SpotifyAuth()
@@ -79,7 +82,15 @@ final class AppModel: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = foreground && mode != .idle && keepScreenAwake
     }
 
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
+    }
+
     func phaseChanged(active: Bool, background: Bool) {
+        if background { spotify.applicationEnteredBackground() }
+        if active { spotify.applicationBecameActive() }
         if background && foreground {
             foreground = false
             spotify.suspend()
@@ -95,7 +106,13 @@ final class AppModel: ObservableObject {
                 let id = sessionID
                 let finalState = state
                 // This is a short best-effort state update, not a continuous background mode.
+                // Without the assertion iOS can suspend the app before the update is delivered.
+                endBackgroundTask()
+                backgroundTask = UIApplication.shared.beginBackgroundTask { [weak self] in
+                    MainActor.assumeIsolated { self?.endBackgroundTask() }
+                }
                 Task { @MainActor in
+                    defer { endBackgroundTask() }
                     guard id == sessionID, !foreground else { return }
                     await live.publish(finalState, force: true)
                 }
@@ -200,14 +217,15 @@ final class AppModel: ObservableObject {
         busy = true
         defer { busy = false }
         await resetSession()
+        // Drop the in-memory App Remote token too, not only the legacy Keychain credentials.
+        spotify.clearAuthorization()
+        connected = false
         UserDefaults.standard.set(false, forKey: "remoteAuthorized.v1")
         do {
             try auth.disconnect()
             try repository.clear()
-            connected = false
             message = "Spotify disconnected and cached lyrics removed."
         } catch {
-            connected = spotify.authorized(clientID: spotifyClientID)
             message = error.localizedDescription
         }
     }
@@ -311,6 +329,8 @@ final class AppModel: ObservableObject {
         busy = true
         await startActivity()
         busy = false
+        // The app may have left and returned while busy, which cancels the sync loops.
+        resumeAfterStart()
     }
 
     func stop() async {
@@ -343,6 +363,8 @@ final class AppModel: ObservableObject {
         position = 0
         playbackMessage = ""
         lyricsMessage = ""
+        notice = ""
+        noticeUntil = .distantPast
         message = ""
         liveMessage = ""
         state = .initial
@@ -385,7 +407,10 @@ final class AppModel: ObservableObject {
 
     func openSpotify() {
         guard let url = URL(string: "spotify:"), UIApplication.shared.canOpenURL(url) else {
-            message = "Install the official Spotify app first."
+            // render() rewrites `message` every tick, so keep this one visible for a few seconds.
+            notice = "Install the official Spotify app first."
+            noticeUntil = Date().addingTimeInterval(6)
+            message = notice
             return
         }
         UIApplication.shared.open(url)
@@ -590,7 +615,7 @@ final class AppModel: ObservableObject {
         let newState = LyricsAttributes.ContentState(title: title, artist: artist, currentLine: selection.current,
                                                    nextLine: selection.next, status: status, source: source)
         if state != newState { state = newState }
-        let detail = !playbackMessage.isEmpty ? playbackMessage : lyricsMessage
+        let detail = Date() < noticeUntil ? notice : !playbackMessage.isEmpty ? playbackMessage : lyricsMessage
         if message != detail { message = detail }
     }
 }

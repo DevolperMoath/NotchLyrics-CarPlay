@@ -49,7 +49,7 @@
 
 - افتح https://developer.spotify.com/dashboard
 - سجل الدخول بحساب Spotify Premium للمطور.
-- أنشئ تطبيقًا باسم NotchLyrics باختيار Web API (لا تحتاج App Remote أو Client Secret).
+- أنشئ تطبيقًا باسم NotchLyrics باختيار **iOS** (‏App Remote SDK)، وأضف Bundle ID الخاص بالتطبيق المثبّت (الافتراضي `com.moath.notchlyrics`؛ وإذا غيّرته أداة التوقيع مثل Sideloadly فأضف المعرّف الجديد). لا تحتاج Client Secret.
 - في Settings الخاص بتطبيق Spotify، أضف Redirect URI بالضبط:
   ```
   com.moath.notchlyrics.oauth://callback

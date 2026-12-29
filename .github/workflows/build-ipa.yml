@@ -7,6 +7,7 @@ on:
     paths:
       - 'App/**'
       - 'Shared/**'
+      - 'Tests/**'
       - 'Widget/**'
       - 'Assets.xcassets/**'
       - 'NotchLyrics.xcodeproj/**'
@@ -21,6 +22,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Run unit tests on an iPhone simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          UDID="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS-(2[6-9]|[3-9][0-9])")) | .value[] | select(.name | startswith("iPhone"))][0].udid // empty')"
+          test -n "$UDID"
+          xcodebuild -project NotchLyrics.xcodeproj -scheme NotchLyrics \
+            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO test
   build:
     runs-on: macos-26
     timeout-minutes: 20

@@ -56,6 +56,41 @@ final class LyricsTests: XCTestCase {
         XCTAssertFalse(TrackMatcher.matches(record(duration: 104), track: track))
     }
 
+    func testCollaborationMatchesPrimaryArtist() {
+        // App Remote reports one artist per track.
+        let track = Track(id: "fixture", title: "Lights", artists: ["Example Artist"],
+                          album: "Album", duration: 100, spotifyURL: nil)
+        func matches(_ artist: String) -> Bool {
+            TrackMatcher.matches(LyricsRecord(id: 1, trackName: "Lights", artistName: artist, albumName: "Album",
+                duration: 100, instrumental: false, syncedLyrics: nil), track: track)
+        }
+        for artist in ["Example Artist, Guest", "Example Artist & Guest", "Example Artist feat. Guest",
+                       "éxample artist ft Guest", "Example Artist x Guest"] {
+            XCTAssertTrue(matches(artist), artist)
+        }
+        XCTAssertFalse(matches("Example Artists"))
+        XCTAssertFalse(matches("Example Artist Tribute Band"))
+        XCTAssertFalse(matches("Guest, Example Artist"))
+    }
+
+    func testLargeOffsetKeepsEarlyLinesSeparate() {
+        let lines = LRCParser.parse("[offset:5000]\n[00:01]One\n[00:03]Two\n[00:07]Three")
+        XCTAssertEqual(lines.map(\.text), ["One", "Two", "Three"])
+        XCTAssertEqual(LyricTimeline.select(lines: lines, position: 0, offset: 0),
+                       LyricSelection(current: "Two", next: "Three"))
+    }
+
+    func testEnhancedWordTagsAreRemoved() {
+        let lines = LRCParser.parse("[00:01.00]<00:01.00> Hello <00:01.50> world\n[00:03]I <3 you")
+        XCTAssertEqual(lines.map(\.text), ["Hello world", "I <3 you"])
+    }
+
+    func testIncompleteCatalogRowDoesNotFailSearch() throws {
+        let json = #"[{"id":1,"trackName":"A","artistName":"B","albumName":null,"duration":null,"instrumental":false,"syncedLyrics":null},{"id":2,"trackName":"A","artistName":"B","albumName":"C","duration":100,"instrumental":false,"syncedLyrics":"[00:01]Hi"}]"#
+        let records = try JSONDecoder().decode([LyricsRecord].self, from: Data(json.utf8))
+        XCTAssertEqual(records.map(\.albumName), ["", "C"])
+    }
+
     func testRTLDirectionAndBoundedActivityState() throws {
         XCTAssertTrue(LyricDirection.isRTL("♪ مرحباً"))
         XCTAssertTrue(LyricDirection.isRTL("... بالعربي"))

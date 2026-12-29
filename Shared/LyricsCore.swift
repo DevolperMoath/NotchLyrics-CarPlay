@@ -22,11 +22,15 @@ enum LRCParser {
         let offset = rawOffset.isFinite ? min(3_600_000, max(-3_600_000, rawOffset)) : 0
         // A positive LRC offset advances the lyrics.
         let stamp = try! NSRegularExpression(pattern: #"\[(\d{1,3}):([0-5]?\d)(?:[.:](\d{1,3}))?\]"#)
+        // Enhanced LRC adds per-word <mm:ss.xx> tags that must not appear as lyric text.
+        let wordTag = #"\s*<\d{1,3}:[0-5]?\d(?:[.:]\d{1,3})?>\s*"#
         var result: [LyricLine] = []
         for line in source.components(separatedBy: .newlines) {
             let matches = stamp.matches(in: line, range: NSRange(line.startIndex..., in: line))
             guard let last = matches.last, let lastRange = Range(last.range, in: line) else { continue }
-            let content = String(line[lastRange.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let content = String(line[lastRange.upperBound...])
+                .replacingOccurrences(of: wordTag, with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
             for match in matches {
                 guard let mr = Range(match.range(at: 1), in: line),
                       let sr = Range(match.range(at: 2), in: line),
@@ -35,7 +39,8 @@ enum LRCParser {
                 if let fr = Range(match.range(at: 3), in: line), let value = Double(line[fr]) {
                     fraction = value / pow(10.0, Double(line[fr].count))
                 }
-                let time = max(0, minutes * 60 + seconds + fraction - offset / 1000)
+                // Keep negative times: clamping to 0 would merge every early line into one.
+                let time = minutes * 60 + seconds + fraction - offset / 1000
                 result.append(LyricLine(time: time, text: content))
             }
         }
@@ -106,10 +111,37 @@ struct LyricsRecord: Codable, Sendable {
     let syncedLyrics: String?
 }
 
+extension LyricsRecord {
+    // One incomplete catalog row must not fail decoding of the whole search response.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decodeIfPresent(Int.self, forKey: .id) ?? 0
+        trackName = try values.decodeIfPresent(String.self, forKey: .trackName) ?? ""
+        artistName = try values.decodeIfPresent(String.self, forKey: .artistName) ?? ""
+        albumName = try values.decodeIfPresent(String.self, forKey: .albumName) ?? ""
+        duration = try values.decodeIfPresent(Double.self, forKey: .duration)
+        instrumental = try values.decodeIfPresent(Bool.self, forKey: .instrumental) ?? false
+        syncedLyrics = try values.decodeIfPresent(String.self, forKey: .syncedLyrics)
+    }
+}
+
 enum TrackMatcher {
-    static func normalize(_ value: String) -> String {
+    private static func fold(_ value: String) -> String {
         value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
                       locale: Locale(identifier: "en_US_POSIX"))
+    }
+
+    // App Remote exposes only the primary artist, while LRCLIB often lists collaborators too.
+    private static func hasPrimaryArtist(_ primary: String, in credit: String) -> Bool {
+        let name = fold(primary).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return false }
+        let pattern = "^\\s*" + NSRegularExpression.escapedPattern(for: name)
+            + "(?:\\s*[,،;&/+(]|\\s+(?:feat|ft|featuring|with|and|x)\\b)"
+        return fold(credit).range(of: pattern, options: .regularExpression) != nil
+    }
+
+    static func normalize(_ value: String) -> String {
+        fold(value)
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }
             .joined(separator: " ")
@@ -126,8 +158,9 @@ enum TrackMatcher {
                           track.artists.joined(separator: " ")]
         let normalized = normalize(record.artistName)
         if candidates.map(normalize).contains(normalized) { return true }
-        // Accept a primary-artist-only record if all the other identifiers match.
-        return track.artists.first.map { normalize($0) == normalized } ?? false
+        // Accept a primary-artist-only or collaboration record if all the other identifiers match.
+        guard let primary = track.artists.first else { return false }
+        return normalize(primary) == normalized || hasPrimaryArtist(primary, in: record.artistName)
     }
 }
 
